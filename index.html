@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <script>const demomode = true;</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#183734">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Fundschicht">
+  <meta name="description" content="Ein archäologischer Adventskalender zum Ausgraben. 24 illustrierte Funde für unterwegs.">
+  <title>Fundschicht · Archäologischer Adventskalender</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="icon" href="./assets/app-symbol.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./stil.css">
+  <script>
+    const appAnsicht = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    document.documentElement.classList.toggle('installiert', appAnsicht);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  </script>
+  <script defer src="./funde.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main id="installation">
+    <article class="folio">
+      <div class="cover">
+        <img class="seal" src="assets/skarabaeus.svg" width="104" height="83" alt="">
+        <h1>Fundschicht</h1>
+        <p>Der archäologische Adventskalender</p>
+        <img class="landscape" src="assets/grabung.svg" width="500" height="468" alt="Ein Grabungslager zwischen Palmen und Pyramiden unter einer goldenen Sonne.">
+      </div>
+      <section class="instructions" aria-labelledby="install-title">
+        <div class="ornament" aria-hidden="true"><i></i>✦<i></i></div>
+        <h2 id="install-title">Die Grabung <br>installieren</h2>
+        <p class="lead">Hol dir die 24 Türchen auf deinen Home-Bildschirm. Danach kannst du auch ohne Netz weitergraben.</p>
+        <div class="switch" role="group" aria-label="Anleitung für dein Smartphone">
+          <button id="ios" type="button" aria-pressed="true">iPhone</button>
+          <button id="android" type="button" aria-pressed="false">Android</button>
+        </div>
+        <ol id="schritte">
+          <li>Öffne diese Seite in <strong>Safari</strong> und tippe auf <strong>Teilen</strong>.</li>
+          <li>Wähle <strong>„Zu Home-Bildschirm hinzufügen“</strong>.</li>
+          <li>Aktiviere, falls angezeigt, <strong>„Als Web-App öffnen“</strong>. Tippe auf <strong>„Hinzufügen“</strong> und öffne Fundschicht über das neue Symbol.</li>
+        </ol>
+        <button id="install-button" type="button" hidden>App installieren</button>
+        <p id="cache-status" class="cache-status" role="status">Die Fundkiste wird für den Offline-Betrieb gepackt …</p>
+        <noscript>Bitte aktiviere JavaScript, damit die App die Türchen und den Offline-Speicher einrichten kann.</noscript>
+      </section>
+    </article>
+  </main>
+  <main id="ausgrabung">
+    <header class="toolbar">
+      <span class="brand"><img src="assets/skarabaeus.svg" width="36" height="30" alt=""> Fundschicht</span>
+      <button id="fundbuch" aria-haspopup="dialog"><span class="book-icon" aria-hidden="true"></span> Fundbuch <span id="zaehler">0/24</span></button>
+    </header>
+    <div class="world">
+      <section class="camp">
+        <h1>Die Ausgrabung</h1><p>Tippe auf ein Türchen und untersuche deinen Fund.</p>
+        <img src="assets/lager.svg" alt="Zelte, Grabungskisten und eine Leiter am Rand des ersten Schnitts." width="740" height="260">
+      </section>
+      <div id="schacht"></div>
+      <footer><img src="assets/skarabaeus.svg" alt="" width="55" height="44"><p id="abschluss">Ende des Grabungsschnitts</p><button id="nach-oben">Zur Oberfläche ↑</button></footer>
+    </div>
+    <p id="app-cache" role="status" hidden></p>
+  </main>
+  <dialog id="blatt" aria-labelledby="blatt-titel">
+    <div class="sheet"><button type="button" id="schliessen" aria-label="Schließen">×</button><div id="blatt-inhalt"></div></div>
+  </dialog>
+  <div class="meldung" id="meldung" role="status" aria-live="polite"></div>
+</body>
+</html>
