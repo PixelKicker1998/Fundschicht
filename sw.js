@@ -1,7 +1,7 @@
 'use strict';
 // A cache belongs to this installation path, even when several calendars share a host.
 const prefix = 'fundschicht:' + self.registration.scope + ':';
-const cacheName = prefix + 'd1ee2530f76306';
+const cacheName = prefix + 'geschenk-25-85e65f132d43';
 const files = [
   "./app.js",
   "./assets/app-symbol.svg",
@@ -64,10 +64,29 @@ const files = [
   "./stil.css"
 ];
 const home = new URL('./index.html', self.registration.scope).href;
+const book = new URL('./Antikes%20Sammelsurium.pdf', self.registration.scope).href;
+function istBuch(response) {
+  return response.status === 200 && /application\/(pdf|octet-stream)/i.test(response.headers.get('Content-Type') || '');
+}
+async function buchVorbereiten(cache) {
+  // Keep the calendar usable while the owner is still uploading the PDF.
+  const vorhanden = await caches.match(book);
+  if (vorhanden) await cache.put(book, vorhanden);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(book, {cache:'reload', signal:controller.signal});
+    if (istBuch(response)) await cache.put(book, response);
+  } catch { /* An already cached book remains available offline. */ }
+  finally { clearTimeout(timer); }
+}
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(files.map(file => new Request(file, {cache:'reload'})));
+    await Promise.all([
+      cache.addAll(files.map(file => new Request(file, {cache:'reload'}))),
+      buchVorbereiten(cache)
+    ]);
     await self.skipWaiting();
   })());
 });
@@ -86,6 +105,17 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName);
     const url = new URL(request.url);
     url.search = '';
+    if (url.href === book) {
+      const gespeichert = await cache.match(book);
+      if (gespeichert) return gespeichert;
+      try {
+        const response = await fetch(request);
+        if (istBuch(response)) await cache.put(book, response.clone());
+        return response;
+      } catch {
+        return new Response('Das Buch wurde noch nicht offline gespeichert.', {status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}});
+      }
+    }
     if (request.mode === 'navigate' && (url.href === home || url.href === self.registration.scope)) {
       // Re-read the HTML configuration online. Start from the saved copy even on a stalled connection.
       const controller = new AbortController();

@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <script>const demomode = false;</script>
+  <script>
+    const demomode = true;
+    const debug_present = true;
+  </script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#183734">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +37,7 @@
       <section class="instructions" aria-labelledby="install-title">
         <div class="ornament" aria-hidden="true"><i></i>✦<i></i></div>
         <h2 id="install-title">Die Grabung <br>installieren</h2>
-        <p class="lead">Hol dir die 24 Türchen auf deinen Home-Bildschirm. Danach kannst du auch ohne Netz weitergraben.</p>
+        <p class="lead">Hol dir 24 Türchen und ein Weihnachtsgeschenk auf deinen Home-Bildschirm. Danach kannst du auch ohne Netz weitergraben.</p>
         <div class="switch" role="group" aria-label="Anleitung für dein Smartphone">
           <button id="ios" type="button" aria-pressed="true">iPhone</button>
           <button id="android" type="button" aria-pressed="false">Android</button>
@@ -53,7 +56,7 @@
   <main id="ausgrabung">
     <header class="toolbar">
       <span class="brand"><img src="assets/skarabaeus.svg" width="36" height="30" alt=""> Fundschicht</span>
-      <button id="fundbuch" aria-haspopup="dialog"><span class="book-icon" aria-hidden="true"></span> Fundbuch <span id="zaehler">0/24</span></button>
+      <button id="fundbuch" aria-haspopup="dialog"><span class="book-icon" aria-hidden="true"></span> Fundbuch <span id="zaehler">0/25</span></button>
     </header>
     <div class="world">
       <section class="camp">
@@ -61,6 +64,15 @@
         <img src="assets/lager.svg" alt="Zelte, Grabungskisten und eine Leiter am Rand des ersten Schnitts." width="740" height="260">
       </section>
       <div id="schacht"></div>
+      <section class="present-layer" aria-labelledby="present-title">
+        <p class="present-date">25. Dezember</p>
+        <h2 id="present-title">Ein letzter Schatz</h2>
+        <p>Die Grabungsmannschaft hat dir etwas dagelassen.</p>
+        <button id="tag-25" class="present-button" type="button" aria-label="25. Dezember, Geschenk öffnen">
+          <span class="present-art" aria-hidden="true"><span class="present-box"></span><span class="present-lid"><span class="present-bow"></span></span><span class="present-number">25</span></span>
+          <span class="present-action">Geschenk öffnen</span>
+        </button>
+      </section>
       <footer><img src="assets/skarabaeus.svg" alt="" width="55" height="44"><p id="abschluss">Ende des Grabungsschnitts</p><button id="nach-oben">Zur Oberfläche ↑</button></footer>
     </div>
     <p id="app-cache" role="status" hidden></p>

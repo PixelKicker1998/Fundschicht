@@ -2,6 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const bild = nummer => 'assets/fund-' + String(nummer).padStart(2, '0') + '.svg';
+const buchPfad = './Antikes%20Sammelsurium.pdf';
 const iosSchritte = $('#schritte').innerHTML;
 const androidSchritte = '<li>Öffne diese Seite in <strong>Chrome</strong> und tippe auf das <strong>Dreipunkt-Menü</strong>.</li><li>Wähle <strong>„App installieren“</strong> oder öffne <strong>„Zum Startbildschirm hinzufügen“</strong> bzw. <strong>„Installieren und verknüpfen“</strong> und dann <strong>„Installieren“</strong>.</li><li>Öffne <strong>Fundschicht</strong> über das neue App-Symbol.</li>';
 let plattform = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
@@ -46,10 +47,13 @@ async function offlineEinrichten() {
   }
   cacheStand('Die 24 Funde werden für unterwegs gespeichert …', 'loading');
   try {
+    const warKontrolliert = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (warKontrolliert) location.reload();
+    }, {once:true});
     const reg = await navigator.serviceWorker.register('./sw.js');
-    if (!reg.active) {
-      const worker = reg.installing || reg.waiting;
-      if (!worker) throw new Error('Kein aktiver Offline-Speicher');
+    const worker = reg.installing || reg.waiting;
+    if (worker) {
       await new Promise((resolve, reject) => {
         const check = () => {
           if (worker.state === 'activated') resolve();
@@ -94,13 +98,14 @@ function schluessel(heute) {
   return 'fundschicht.advent.' + jahr + '.v1';
 }
 function freigegeben(tag, heute = new Date()) {
+  if (tag === 25) return debug_present || (heute.getMonth() === 11 && heute.getDate() >= 25);
   return demomode || (heute.getMonth() === 11 && tag <= heute.getDate());
 }
 function liesStand() {
   const neu = new Set();
   try {
     const liste = JSON.parse(localStorage.getItem(speicher) || '[]');
-    if (Array.isArray(liste)) for (const n of liste) if (Number.isInteger(n) && n >= 1 && n <= 24) neu.add(n);
+    if (Array.isArray(liste)) for (const n of liste) if (Number.isInteger(n) && n >= 1 && n <= 25) neu.add(n);
   } catch { /* Auch bei deaktiviertem Speicher kann man in dieser Sitzung graben. */ }
   return neu;
 }
@@ -175,8 +180,16 @@ function zeichneTueren() {
       (gefunden ? '<img src="'+bild(fund.tag)+'" alt="">'+(hinweis ? '<span class="hint">Fund antippen ↗</span>' : '') :
         '<span class="detail">'+(frei ? 'Dez' : 'gesperrt')+'</span>');
   }
-  $('#zaehler').textContent = offen.size+'/24';
-  $('#abschluss').textContent = offen.size === 24 ? 'Alle 24 Funde geborgen. Frohes Fest!' : 'Ende des Grabungsschnitts';
+  const geschenk = $('#tag-25');
+  const ausgepackt = offen.has(25);
+  const bereit = ausgepackt || freigegeben(25);
+  geschenk.classList.toggle('locked', !bereit);
+  geschenk.classList.toggle('unwrapped', ausgepackt);
+  geschenk.setAttribute('aria-label', '25. Dezember, '+(ausgepackt ? 'Geschenk ansehen' : bereit ? 'Geschenk öffnen' : 'Geschenk noch verschlossen'));
+  geschenk.querySelector('.present-action').textContent = ausgepackt ? 'Geschenk ansehen' : bereit ? 'Geschenk öffnen' : 'Öffnet am 25. Dezember';
+  $('#zaehler').textContent = offen.size+'/25';
+  const fundzahl = [...offen].filter(tag => tag <= 24).length;
+  $('#abschluss').textContent = fundzahl === 24 ? 'Alle 24 Funde geborgen. Frohes Fest!' : 'Ende des Grabungsschnitts';
 }
 function waehleFund(fund) {
   saisonPruefen();
@@ -208,12 +221,47 @@ function zeigeEintrag(fund) {
     '<small class="net">Quelle zum Weiterlesen · Internet erforderlich</small></article>';
   zeigeDialog(inhalt, dialog.open ? $('#fundbuch') : $('#tag-'+fund.tag));
 }
+function zeigeGeschenk() {
+  saisonPruefen();
+  if (!offen.has(25) && !freigegeben(25)) {
+    zeichneTueren();
+    return melden('Dein Weihnachtsgeschenk öffnet sich am 25. Dezember.');
+  }
+  const erstmalig = !offen.has(25) || debug_present;
+  speichere(25);
+  zeichneTueren();
+  const fokus = dialog.open ? $('#fundbuch') : $('#tag-25');
+  zeigeDialog('<section class="present-sheet'+(erstmalig ? ' is-unwrapping' : ' is-unwrapped')+'">'+
+    '<div class="present-stage" aria-hidden="true"><span class="present-rays"></span>'+
+    '<span class="present-spark spark-one"></span><span class="present-spark spark-two"></span><span class="present-spark spark-three"></span><span class="present-spark spark-four"></span>'+
+    '<span class="present-book"><span>Antikes<br>Sammelsurium</span><img src="assets/skarabaeus.svg" alt=""></span>'+
+    '<span class="present-art"><span class="present-box"></span><span class="present-lid"><span class="present-bow"></span></span></span></div>'+
+    '<div class="present-message"><h2 id="blatt-titel">Das Buch, das alles inspiriert hat....</h2>'+
+    '<a class="source book-download" href="'+buchPfad+'" download="Antikes Sammelsurium.pdf">Antikes Sammelsurium.pdf herunterladen</a>'+
+    '<p class="book-status" role="status">Die PDF wird für dich vorbereitet …</p></div></section>', fokus);
+  pruefeBuch(dialog.querySelector('.book-status'));
+}
+async function pruefeBuch(status) {
+  try {
+    const response = await fetch(buchPfad);
+    if (!response.ok || response.headers.get('Content-Type')?.includes('text/html')) throw new Error('PDF fehlt');
+    // The worker saves the complete PDF before returning its response.
+    await response.body?.cancel();
+    const lokal = 'caches' in window && await caches.match(new URL(buchPfad, location.href).href);
+    status.textContent = lokal ? 'Dein Buch ist auch offline verfügbar.' : 'Dein Buch ist zum Herunterladen bereit.';
+  } catch {
+    status.textContent = navigator.onLine ? 'Die PDF ist noch nicht verfügbar. Bitte versuche es später erneut.' : 'Bitte lade das Buch einmal mit Internetverbindung, damit es auch offline verfügbar ist.';
+  }
+}
+$('#tag-25').onclick = zeigeGeschenk;
 function zeigeFundbuch() {
   zeichneTueren();
-  const felder = funde.map(f => '<button data-tag="'+f.tag+'" class="'+(offen.has(f.tag)?'found':'')+'" aria-label="Tag '+f.tag+', '+(offen.has(f.tag)?f.objekt+' lesen':'zur Grabungsstelle')+'">'+f.tag+'</button>').join('');
-  zeigeDialog('<section class="catalog"><h2 id="blatt-titel">Fundbuch</h2><p>'+offen.size+' von 24 geborgen'+(demomode?' · Demomodus':'')+'</p><p>Grüne Nummern öffnen deinen Fundbericht. Helle Nummern führen zur Grabungsstelle.</p><div class="catalog-grid">'+felder+'</div></section>', $('#fundbuch'));
+  const felder = funde.map(f => '<button data-tag="'+f.tag+'" class="'+(offen.has(f.tag)?'found':'')+'" aria-label="Tag '+f.tag+', '+(offen.has(f.tag)?f.objekt+' lesen':'zur Grabungsstelle')+'">'+f.tag+'</button>').join('')+
+    '<button data-tag="25" class="catalog-present '+(offen.has(25)?'found':'')+'" aria-label="Tag 25, Weihnachtsgeschenk">25</button>';
+  zeigeDialog('<section class="catalog"><h2 id="blatt-titel">Fundbuch</h2><p>'+offen.size+' von 25 entdeckt'+(demomode?' · Demomodus':'')+'</p><p>Grüne Nummern öffnen deinen Fundbericht. Helle Nummern führen zur Grabungsstelle. Die 25 öffnet dein Weihnachtsgeschenk.</p><div class="catalog-grid">'+felder+'</div></section>', $('#fundbuch'));
   for (const el of dialog.querySelectorAll('[data-tag]')) el.onclick = () => {
     const tag = Number(el.dataset.tag);
+    if (tag === 25) return zeigeGeschenk();
     if (offen.has(tag)) return zeigeEintrag(funde[tag-1]);
     fokusDanach = $('#tag-'+tag);
     dialog.close();
@@ -270,6 +318,7 @@ function auftakt() {
   zeichneTueren();
   const naechster = funde.find(f => !offen.has(f.tag));
   if (naechster) zumTag(naechster.tag,true);
+  else if (!offen.has(25)) zumTag(25,true);
 }
 function tageswechsel() {
   clearTimeout(mitternacht);

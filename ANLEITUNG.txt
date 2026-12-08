@@ -1,0 +1,91 @@
+FUNDSCHICHT
+Archäologischer Adventskalender · 24 Türchen und ein Geschenk
+
+Auf dem Smartphone installieren
+Den Inhalt dieses Ordners zusammen auf einem statischen HTTPS-Webserver
+bereitstellen. Der Pfad darf auch ein Unterordner sein. index.html ist
+die Startseite. Es werden weder ein Build noch eine Datenbank benötigt.
+
+Die Adresse auf dem Smartphone öffnen und die kurze Anleitung für das
+eigene Gerät befolgen. Die installierte App beim ersten Mal mit Verbindung
+starten und den Abschluss des Offline-Downloads abwarten. Die Fundberichte,
+Illustrationen, App-Symbole und die gesamte Bedienung funktionieren danach
+offline. Die externen Quellen öffnen die Seite des jeweiligen Museums oder
+Forschungsprojekts und brauchen eine Verbindung.
+
+Zum Testen auf dem eigenen Rechner
+In diesem Ordner mit Python 3 folgenden Befehl ausführen
+
+    python3 -m http.server 8000 --bind 127.0.0.1
+
+Dann http://localhost:8000/ in einem PWA-fähigen Browser öffnen.
+In Chrome oder Edge lässt sich Fundschicht über das Installationssymbol
+bzw. das Browsermenü als App starten. Beim Doppelklick auf die HTML-Datei
+erscheint die Anleitung. Service Worker brauchen HTTPS oder localhost.
+
+Demomodus und Kalender
+In der ersten Skriptzeile in index.html steht
+
+    const demomode = true;
+    const debug_present = true;
+
+Für den regulären Advent bei beiden Variablen true durch false ersetzen und die Datei erneut
+bereitstellen. Bereits installierte Apps übernehmen den Wert beim nächsten
+Online-Start. Demo und regulärer Kalender speichern ihren Fortschritt getrennt.
+
+debug_present hebt ausschließlich die Datumssperre des Geschenks auf.
+Ist debug_present auf false gesetzt, öffnet sich das Geschenk ab dem
+25. Dezember, auch wenn demomode für die 24 Fundtürchen noch true ist.
+Ein bereits geöffnetes Geschenk bleibt innerhalb der Saison zugänglich.
+
+Das Buch am 25. Dezember
+Die Datei mit exakt diesem Namen neben index.html hochladen
+
+    Antikes Sammelsurium.pdf
+
+Das Geschenk am Ende des Schnitts oder die 25 im Fundbuch antippen.
+Beim ersten Öffnen hebt sich der Deckel, das Buch steigt aus dem Paket,
+und der Download erscheint. Das Geschenk bleibt als geöffnet gespeichert.
+Wenn die Datei beim Installieren bereits vorhanden ist, speichert die App
+sie auch offline. Eine später hochgeladene PDF wird beim ersten Online-
+Öffnen des Geschenks gespeichert. Solange die PDF fehlt, bleibt der Kalender
+benutzbar und das Geschenk zeigt einen Verfügbarkeitshinweis.
+
+Im regulären Betrieb zählt das lokale Gerätedatum. Vom 1. bis 24. Dezember
+kommt täglich ein Türchen hinzu. Bis Ende Dezember lassen sich verpasste
+Türchen nachholen. Bereits entdeckte Funde bleiben bis zur nächsten
+Adventssaison lesbar. Am 1. Dezember beginnt ein neues Fundbuch.
+Der Fortschritt wird in den lokalen Websitedaten dieses Geräts gespeichert.
+Wer die Websitedaten löscht, entfernt damit auch den Fortschritt.
+
+Bedienung
+Einmal auf die Nummer tippen, um das Türchen freizulegen. Das Fundstück
+noch einmal antippen, um den Bericht zu lesen. Das Fundbuch oben rechts
+führt direkt zu einem Fund oder zu einer Grabungsstelle. Die Fahrt zum
+ersten geschlossenen Türchen lässt sich jederzeit durch Berühren, Scrollen
+oder eine Taste unterbrechen. Die Einstellung für reduzierte Bewegung des
+Geräts wird berücksichtigt.
+
+Die acht Schichten bilden einen erfundenen Grabungsschnitt durch räumlich
+getrennte Fundorte und teilweise überlappende Epochen. Die Zeichnungen
+sind eigene stilisierte Illustrationen. Die Originalfunde und die
+geschichtlichen Hintergründe sind in den einzelnen Türchen verlinkt.
+
+Dateien
+index.html             Startseite, Installationsanleitung und Demomodus
+stil.css               Layout und Animationen
+app.js                 Türchen, Speicherung, Navigation und Installation
+funde.js               24 Fundgeschichten mit Quellen
+Antikes Sammelsurium.pdf  Das Geschenk zum Herunterladen (selbst hinzufügen)
+assets/                Lokale Illustrationen und App-Symbole
+manifest.webmanifest   Installationsdaten
+sw.js                  Offline-Speicher mit vollständiger Dateiliste
+
+Bei späteren Änderungen an CSS, JavaScript oder Grafiken auch die
+Cache-Version in sw.js ändern. Neue Dateien in dessen Liste aufnehmen.
+
+Installationsanleitungen der Hersteller
+Apple
+https://support.apple.com/de-de/guide/iphone/iphea86e5236/ios
+Google
+https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=de
