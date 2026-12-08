@@ -45,7 +45,17 @@ Die Datei mit exakt diesem Namen neben index.html hochladen
 
 Das Geschenk am Ende des Schnitts oder die 25 im Fundbuch antippen.
 Beim ersten Öffnen hebt sich der Deckel, das Buch steigt aus dem Paket,
-und der Download erscheint. Das Geschenk bleibt als geöffnet gespeichert.
+und die Schaltfläche zum Speichern erscheint. Das Geschenk bleibt als
+geöffnet gespeichert.
+
+Auf dem iPhone lädt die App die PDF zunächst vollständig. Anschließend auf
+„PDF auf dem iPhone speichern“ tippen. Das iOS-Teilen-Menü öffnet sich mit
+der tatsächlichen PDF-Datei. Dort „In Dateien sichern“ wählen, einen Ordner
+auswählen und „Sichern“ tippen. iOS entscheidet, welche Ziele im Menü
+erscheinen. Unterstützt der Browser das Teilen von Dateien nicht, führt
+„PDF öffnen“ zur Vorschau. Dort über „Teilen“ in Dateien sichern.
+Auf anderen Geräten löst die Schaltfläche den normalen Dateidownload aus.
+
 Wenn die Datei beim Installieren bereits vorhanden ist, speichert die App
 sie auch offline. Eine später hochgeladene PDF wird beim ersten Online-
 Öffnen des Geschenks gespeichert. Solange die PDF fehlt, bleibt der Kalender

@@ -1,7 +1,7 @@
 'use strict';
 // A cache belongs to this installation path, even when several calendars share a host.
 const prefix = 'fundschicht:' + self.registration.scope + ':';
-const cacheName = prefix + 'geschenk-25-85e65f132d43';
+const cacheName = prefix + 'iphone-save-087b02adebb7';
 const files = [
   "./app.js",
   "./assets/app-symbol.svg",

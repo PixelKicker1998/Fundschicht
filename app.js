@@ -3,6 +3,8 @@
 const $ = selector => document.querySelector(selector);
 const bild = nummer => 'assets/fund-' + String(nummer).padStart(2, '0') + '.svg';
 const buchPfad = './Antikes%20Sammelsurium.pdf';
+const istAppleMobil = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const iosSchritte = $('#schritte').innerHTML;
 const androidSchritte = '<li>Öffne diese Seite in <strong>Chrome</strong> und tippe auf das <strong>Dreipunkt-Menü</strong>.</li><li>Wähle <strong>„App installieren“</strong> oder öffne <strong>„Zum Startbildschirm hinzufügen“</strong> bzw. <strong>„Installieren und verknüpfen“</strong> und dann <strong>„Installieren“</strong>.</li><li>Öffne <strong>Fundschicht</strong> über das neue App-Symbol.</li>';
 let plattform = /Android/i.test(navigator.userAgent) ? 'android' : 'ios';
@@ -237,19 +239,64 @@ function zeigeGeschenk() {
     '<span class="present-book"><span>Antikes<br>Sammelsurium</span><img src="assets/skarabaeus.svg" alt=""></span>'+
     '<span class="present-art"><span class="present-box"></span><span class="present-lid"><span class="present-bow"></span></span></span></div>'+
     '<div class="present-message"><h2 id="blatt-titel">Das Buch, das alles inspiriert hat....</h2>'+
-    '<a class="source book-download" href="'+buchPfad+'" download="Antikes Sammelsurium.pdf">Antikes Sammelsurium.pdf herunterladen</a>'+
+    '<button type="button" class="source book-download" disabled>PDF wird vorbereitet …</button>'+
+    '<p class="book-save-hint"></p>'+
+    '<a class="book-preview" href="'+buchPfad+'" target="_blank" rel="noopener" hidden>PDF öffnen</a>'+
     '<p class="book-status" role="status">Die PDF wird für dich vorbereitet …</p></div></section>', fokus);
-  pruefeBuch(dialog.querySelector('.book-status'));
+  pruefeBuch(dialog.querySelector('.present-message'));
 }
-async function pruefeBuch(status) {
+async function pruefeBuch(inhalt) {
+  const status = inhalt.querySelector('.book-status');
+  const button = inhalt.querySelector('.book-download');
+  const hinweis = inhalt.querySelector('.book-save-hint');
+  const vorschau = inhalt.querySelector('.book-preview');
   try {
     const response = await fetch(buchPfad);
     if (!response.ok || response.headers.get('Content-Type')?.includes('text/html')) throw new Error('PDF fehlt');
-    // The worker saves the complete PDF before returning its response.
-    await response.body?.cancel();
-    const lokal = 'caches' in window && await caches.match(new URL(buchPfad, location.href).href);
-    status.textContent = lokal ? 'Dein Buch ist auch offline verfügbar.' : 'Dein Buch ist zum Herunterladen bereit.';
+    const blob = await response.blob();
+    if (await blob.slice(0,5).text() !== '%PDF-') throw new Error('Ungültige PDF');
+    if (!button.isConnected) return;
+    const datei = new File([blob], 'Antikes Sammelsurium.pdf', {type:'application/pdf'});
+    const teilen = istAppleMobil && typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' && navigator.canShare({files:[datei]});
+    button.textContent = istAppleMobil ? 'PDF auf dem iPhone speichern' : 'Antikes Sammelsurium.pdf herunterladen';
+    hinweis.textContent = istAppleMobil ? 'Wähle im Teilen-Menü „In Dateien sichern“ und anschließend „Sichern“.' : '';
+    if (istAppleMobil && !teilen) {
+      hinweis.textContent = 'Öffne die PDF und wähle dort „Teilen“ → „In Dateien sichern“.';
+      vorschau.hidden = false;
+    }
+    // Prepare the file ahead of the tap so iOS retains the required user activation.
+    button.onclick = async () => {
+      if (teilen) {
+        button.disabled = true;
+        try {
+          await navigator.share({files:[datei]});
+        } catch (error) {
+          if (error.name !== 'AbortError') {
+            hinweis.textContent = 'Öffne die PDF und wähle dort „Teilen“ → „In Dateien sichern“.';
+            vorschau.hidden = false;
+          }
+        } finally { button.disabled = false; }
+        return;
+      }
+      const url = URL.createObjectURL(datei);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = datei.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    };
+    button.disabled = false;
+    status.textContent = 'Dein Buch ist zum Speichern bereit.';
+    if ('caches' in window) {
+      const lokal = await caches.match(new URL(buchPfad, location.href).href).catch(() => null);
+      if (lokal) status.textContent = 'Dein Buch ist auch offline verfügbar.';
+    }
   } catch {
+    button.disabled = true;
+    button.textContent = 'PDF gerade nicht verfügbar';
     status.textContent = navigator.onLine ? 'Die PDF ist noch nicht verfügbar. Bitte versuche es später erneut.' : 'Bitte lade das Buch einmal mit Internetverbindung, damit es auch offline verfügbar ist.';
   }
 }
@@ -351,7 +398,7 @@ window.addEventListener('storage', e => {
 });
 let warVersteckt = false;
 let zurQuelle = false;
-document.addEventListener('click', e => { if (e.target.closest('.source')) zurQuelle = true; });
+document.addEventListener('click', e => { if (e.target.closest('.source, .book-preview')) zurQuelle = true; });
 document.addEventListener('visibilitychange', () => {
   if (!gestartet) return;
   if (document.hidden) { warVersteckt = true; stoppeFahrt(); }
